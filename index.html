@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сканирование</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: -apple-system, sans-serif;
+  background: #020617;
+  color: #e2e8f0;
+}
+
+.wrapper { padding: 15px; }
+
+.card {
+  background: #020617;
+  border: 1px solid #0ea5e9;
+  border-radius: 15px;
+  padding: 20px;
+  box-shadow: 0 0 20px #0ea5e950;
+}
+
+h1 { color: #38bdf8; }
+
+button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: none;
+  background: #0ea5e9;
+  color: black;
+  font-size: 16px;
+}
+
+.bar {
+  width: 0%;
+  height: 6px;
+  background: #22c55e;
+  margin-top: 10px;
+  border-radius: 10px;
+  transition: 0.2s;
+}
+
+.step { font-size: 13px; opacity: 0.5; }
+
+video, img {
+  width: 100%;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+
+.result {
+  display: none;
+  margin-top: 15px;
+}
+
+.stat {
+  background: #020617;
+  border: 1px solid #334155;
+  padding: 10px;
+  margin-top: 5px;
+  border-radius: 10px;
+}
+
+/* glitch эффект */
+.glitch {
+  animation: glitch 0.2s infinite;
+}
+
+@keyframes glitch {
+  0% { transform: translate(1px,1px); }
+  50% { transform: translate(-1px,-1px); }
+  100% { transform: translate(1px,-1px); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+  <div class="card" id="card">
+
+    <h1>Система анализа</h1>
+    <p id="status">Ожидание запуска...</p>
+
+    <button onclick="start()">Запустить</button>
+
+    <div class="bar" id="bar"></div>
+
+    <video id="video" autoplay playsinline style="display:none;"></video>
+    <canvas id="canvas" style="display:none;"></canvas>
+    <img id="photo" style="display:none;">
+
+    <div class="result" id="result"></div>
+
+  </div>
+</div>
+
+<audio id="beep" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+
+<script>
+const statusEl = document.getElementById("status");
+const bar = document.getElementById("bar");
+const video = document.getElementById("video");
+const photo = document.getElementById("photo");
+const result = document.getElementById("result");
+const beep = document.getElementById("beep");
+const card = document.getElementById("card");
+
+const steps = [
+  "Инициализация...",
+  "Подключение к базе...",
+  "Анализ данных...",
+  "Сканирование лица...",
+  "Формирование отчета..."
+];
+
+function vibrate() {
+  if (navigator.vibrate) navigator.vibrate(100);
+}
+
+function play() {
+  beep.currentTime = 0;
+  beep.play();
+}
+
+function start() {
+  let i = 0;
+  let progress = 0;
+
+  const interval = setInterval(() => {
+    statusEl.innerText = steps[i] || "Финализация...";
+    progress += Math.random() * 20;
+    bar.style.width = progress + "%";
+
+    play();
+    vibrate();
+
+    if (progress >= 100) {
+      clearInterval(interval);
+      startCamera();
+    }
+
+    if (i < steps.length - 1) i++;
+  }, 600);
+}
+
+function startCamera() {
+  navigator.mediaDevices.getUserMedia({ video: true })
+  .then(stream => {
+    video.style.display = "block";
+    video.srcObject = stream;
+
+    setTimeout(() => {
+      takePhoto();
+    }, 2500);
+  })
+  .catch(() => {
+    alert("Нет доступа к камере");
+  });
+}
+
+function takePhoto() {
+  const canvas = document.getElementById("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0);
+
+  photo.src = canvas.toDataURL("image/png");
+  photo.style.display = "block";
+
+  video.srcObject.getTracks().forEach(t => t.stop());
+  video.style.display = "none";
+
+  card.classList.add("glitch");
+
+  setTimeout(showResult, 1500);
+}
+
+function showResult() {
+  result.style.display = "block";
+
+  result.innerHTML = `
+    <h2>Результат</h2>
+    <div class="stat">Харизма: ${rand(70,100)}%</div>
+    <div class="stat">Везение: ${rand(50,100)}%</div>
+    <div class="stat">Опасность: ${rand(10,80)}%</div>
+    <div class="stat">Крутость: ${rand(80,100)}%</div>
+  `;
+}
+
+function rand(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+</script>
+
+</body>
+</html>
